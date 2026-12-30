@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>نوبت‌های امروز | پذیرش کلینیک سپیدار</title>
+  <style>
+    :root {
+      --canvas: #f3f5f2;
+      --surface: #fff;
+      --ink: #203532;
+      --muted: #526661;
+      --line: #dce5e0;
+      --accent: #14594e;
+      --accent-dark: #0c4038;
+      --accent-light: #e8f3ed;
+      --waiting: #78520a; --waiting-bg: #fdf2d8;
+      --booked: #3a5b88; --booked-bg: #e9f0fa;
+      --visiting: #815693; --visiting-bg: #f3eaf8;
+      --done: #235e43; --done-bg: #e6f4eb;
+      --cancelled: #8d4347; --cancelled-bg: #fae9e9;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+      font-size: 15px;
+      color: var(--ink);
+      background: var(--canvas);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 0; }
+    body:has(dialog[open]) { overflow: hidden; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button, input, select { min-width: 0; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid #287cbb; outline-offset: 3px; }
+    .skip-link {
+      position: absolute; z-index: 4; inset-block-start: 8px; inset-inline-start: 12px;
+      background: var(--accent-dark); color: white; padding: 10px 16px;
+      border-radius: 6px; transform: translateY(-150%);
+    }
+    .skip-link:focus { transform: none; }
+    .wrap { width: min(100% - 64px, 1264px); margin-inline: auto; }
+    .masthead { background: var(--surface); border-block-end: 1px solid var(--line); }
+    .masthead .wrap { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      position: relative; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 13px;
+      background: var(--accent); overflow: hidden;
+    }
+    .brand-mark::before, .brand-mark::after {
+      content: ""; position: absolute; background: #d7eddf; border-radius: 3px;
+      inset: 10px 18px; transform: rotate(0);
+    }
+    .brand-mark::after { transform: rotate(90deg); }
+    .brand .name { font-weight: 700; font-size: 1.05rem; display: block; line-height: 1.65; }
+    .brand .department { display: block; color: var(--muted); font-size: .79rem; }
+    .sample-tag {
+      display: inline-flex; align-items: center; white-space: normal; gap: 7px;
+      font-size: .82rem; padding: 7px 12px; color: var(--accent-dark); background: var(--accent-light); border-radius: 6px;
+    }
+    .sample-tag::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border: 2px solid var(--accent); border-radius: 50%; }
+    main { padding-block: 35px 20px; }
+    .page-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .page-heading { position: relative; padding-inline-start: 16px; }
+    .page-heading::before {
+      content: ""; position: absolute; inset-block: 4px; inset-inline-start: 0;
+      width: 4px; border-radius: 4px; background: var(--accent);
+    }
+    h1 { margin: 0; font-size: 1.95rem; line-height: 1.55; letter-spacing: 0; }
+    .page-subtitle { color: var(--muted); margin: 6px 0 0; line-height: 1.75; font-size: .9rem; }
+    .date-block {
+      border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 11px 15px;
+      display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .calendar-mark {
+      display: grid; place-items:center; flex: 0 0 34px; width: 34px; height: 34px; position: relative;
+      border-radius: 7px; color: var(--accent); background: var(--accent-light);
+      font-size: 1.14rem; font-weight: 700; line-height: 1;
+    }
+    .calendar-mark::before {
+      content: ""; position: absolute; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 3px;
+    }
+    .calendar-mark::after { content: ""; position: absolute; width: 15px; border-block-start: 1.5px solid currentColor; inset-block-start: 12px; }
+    .date-copy small { display: block; color: var(--muted); font-size: .72rem; margin-block-end: 5px; }
+    .date-copy time { font-size: .91rem; font-weight: 700; white-space: nowrap; }
+    .overview { margin-block: 26px 30px; }
+    .section-label {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin-block-end: 12px;
+    }
+    h2 { font-size: 1.1rem; line-height: 1.5; margin: 0; }
+    .section-label p { margin: 0; color: var(--muted); font-size: .8rem; }
+    .stats { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 15px 15px 13px; min-height: 107px; display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .stat dt { color: var(--muted); font-size: .84rem; line-height: 1.55; display: flex; gap: 7px; align-items: center; }
+    .stat:not(.stat-total) dt::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--status-color); flex: 0 0 8px; }
+    .stat dd { margin: 10px 0 0; font-size: 2.03rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .stat-total { background: var(--accent-dark); border-color: var(--accent-dark); color: white; }
+    .stat-total::after {
+      content: ""; position: absolute; inset-inline-end: -31px; inset-block-end: -47px; border: 17px solid #ffffff0f;
+      width: 105px; height: 105px; border-radius: 50%;
+    }
+    .stat-total dt { color: #e1eee9; }
+    .stat-total dd { color: white; }
+    .stat-total::before { content: ""; width: 21px; height: 2px; border-radius: 2px; background: #a4d3b9; position: absolute; inset-inline-end:15px; inset-block-start: 23px; }
+    .status-waiting { --status-color: var(--waiting); --status-bg: var(--waiting-bg); }
+    .status-booked { --status-color: var(--booked); --status-bg: var(--booked-bg); }
+    .status-visiting { --status-color: var(--visiting); --status-bg: var(--visiting-bg); }
+    .status-done { --status-color: var(--done); --status-bg: var(--done-bg); }
+    .status-cancelled { --status-color: var(--cancelled); --status-bg: var(--cancelled-bg); }
+    .queue {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: clip;
+      box-shadow: 0 6px 25px #263e3006;
+    }
+    .queue-header { padding: 22px 24px 18px; }
+    .queue-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .queue-title h2 { font-size: 1.22rem; }
+    .result-count { margin: 0; color: var(--muted); font-size: .83rem; font-variant-numeric: tabular-nums; }
+    .filters {
+      margin-block-start: 19px; display: grid; grid-template-columns: minmax(210px, 2fr) minmax(155px, 1fr) max-content;
+      align-items: end; gap: 13px;
+    }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field label { color: var(--ink); font-size: .83rem; font-weight: 700; line-height: 1.4; }
+    .input-wrap { position: relative; }
+    input, select {
+      width: 100%; height: 45px; border: 1px solid #c9d6cf; border-radius: 8px;
+      background: #fff; padding-inline: 13px; color: var(--ink);
+    }
+    input { padding-inline: 42px; }
+    input::placeholder { color: #667873; opacity: 1; }
+    .input-wrap::before {
+      content: ""; position: absolute; inset-inline-start: 16px; inset-block-start: 14px;
+      height: 12px; width: 12px; border: 2px solid #647a72; border-radius: 50%; pointer-events: none;
+    }
+    .input-wrap::after {
+      content: ""; position: absolute; inset-inline-start: 13px; inset-block-start: 28px;
+      height: 2px; width: 7px; transform: rotate(-45deg); background: #647a72; pointer-events: none;
+    }
+    .reset, .close-button {
+      border-radius: 8px; min-height: 45px; display: inline-flex; justify-content: center; align-items: center; line-height: 1.4;
+      padding: 9px 16px; font-size: .88rem; font-weight: 700;
+    }
+    .reset { border: 1px solid #c9d6cf; background: #f7faf8; color: var(--accent); }
+    .reset:hover { background: var(--accent-light); border-color: var(--accent); }
+    .table-region { width: 100%; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    thead { background: #f3f6f3; color: #455e56; }
+    th {
+      font-weight: 700; font-size: .81rem; white-space: nowrap; text-align: start;
+      padding: 13px 15px; border-block: 1px solid var(--line);
+    }
+    th:first-child, td:first-child { padding-inline-start: 24px; }
+    th:last-child, td:last-child { padding-inline-end: 24px; text-align: end; }
+    th:nth-child(1) { width: 14%; }
+    th:nth-child(2) { width: 30%; }
+    th:nth-child(3) { width: 27%; }
+    th:nth-child(4) { width: 17%; }
+    th:nth-child(5) { width: 12%; }
+    .sort-mark {
+      display: inline-block; margin-inline-start: 5px; color: var(--accent);
+      font-size: .86rem; font-weight: 700;
+    }
+    td { padding: 11px 15px; border-block-end: 1px solid #e8eee9; vertical-align: middle; text-align: start; font-size: .92rem; }
+    tbody tr:last-child td { border-block-end: 0; }
+    tbody tr:hover { background: #fafcfb; }
+    tbody tr:focus-within { background: #f5faf7; }
+    .time-cell { font-weight: 700; font-size: 1rem; color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+    .person { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+    .person .patient-name { font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
+    .reference { display: inline-block; color: var(--muted); font-size: .77rem; font-family: "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+    .visit { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .visit-type { font-weight: 700; line-height: 1.55; }
+    .provider { font-size: .8rem; color: var(--muted); line-height: 1.6; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 5px;
+      background: var(--status-bg); color: var(--status-color); font-size: .76rem; font-weight: 700; line-height: 1.4;
+      max-width: 100%;
+    }
+    .chip::before { content:""; flex: 0 0 7px; width:7px; height:7px; background:currentColor; border-radius:50%; }
+    .detail-button {
+      min-height: 44px; color: var(--accent); background: transparent; border: 1px solid transparent;
+      padding: 7px 3px; font-size: .85rem; font-weight: 700; line-height: 1.3; display: inline-flex;
+      align-items: center; justify-content: center; gap: 7px; border-radius: 6px; white-space: nowrap;
+    }
+    .detail-button::after { content:"‹"; font-size: 1.25rem; line-height: 1; font-family: Arial, sans-serif; }
+    .detail-button:hover { color: var(--accent-dark); background: var(--accent-light); border-color: #cee3d7; }
+    .queue-foot { min-height: 45px; padding: 12px 24px; border-block-start: 1px solid var(--line); color: var(--muted); font-size: .78rem; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .empty-state { padding: 44px 20px; text-align: center; border-block-start: 1px solid var(--line); }
+    .empty-icon { width: 48px; height: 48px; margin: 0 auto 15px; background: var(--accent-light); border-radius: 13px; color: var(--accent); place-items: center; display:grid; font-size: 1.8rem; }
+    .empty-state h3 { margin: 0; font-size: 1.1rem; }
+    .empty-state p { margin: 12px 0 17px; color: var(--muted); font-size: .89rem; line-height: 1.7; }
+    footer { padding-block: 19px 30px; color: var(--muted); font-size: .77rem; line-height: 1.7; }
+    dialog {
+      border: 1px solid #cedbd3; border-radius: 14px; padding: 0; background: var(--surface); color: var(--ink);
+      width: min(92vw, 520px); max-width: none; max-height: 88vh; max-height: 88dvh; overflow: auto;
+      box-shadow: 0 22px 80px #072f2550;
+    }
+    dialog::backdrop { background: #102b26a6; }
+    .dialog-header { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; padding: 22px 24px; border-block-end: 1px solid var(--line); }
+    .dialog-header h2 { font-size: 1.27rem; margin-block-end: 6px; }
+    .dialog-header p { color: var(--muted); font-size: .83rem; margin: 0; line-height: 1.65; }
+    .close-icon {
+      width: 44px; min-height: 44px; flex: 0 0 44px; border-radius: 8px; border: 1px solid var(--line);
+      background: #f7faf8; color: var(--accent-dark); font-size: 1.6rem; line-height:1; padding: 0;
+    }
+    .close-icon:hover { background: var(--accent-light); }
+    .dialog-body { padding: 22px 24px; }
+    .detail-name-block { background: #f3f7f4; border: 1px solid #e2ebe5; border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .detail-name-block small { color: var(--muted); display: block; font-size: .77rem; margin-block-end: 5px; }
+    .detail-name-block strong { display: block; font-size: 1.17rem; line-height: 1.65; }
+    .detail-fields { margin: 18px 0 0; }
+    .detail-fields > div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-block-end: 1px solid #e7ede8; }
+    .detail-fields > div:last-child { border-block-end: 0; }
+    .detail-fields dt { color: var(--muted); font-size: .88rem; flex-shrink: 0; }
+    .detail-fields dd { margin: 0; text-align: end; font-size: .93rem; font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; }
+    .dialog-footer { display: flex; justify-content: flex-end; padding: 13px 24px 23px; }
+    .close-button { border: 1px solid var(--accent); background: var(--accent); color: white; min-width: 110px; }
+    .close-button:hover { background: var(--accent-dark); }
+    @media (max-width: 1050px) {
+      .wrap { width: min(100% - 40px, 1264px); }
+      .stats { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      th:nth-child(1) { width: 13%; } th:nth-child(2) { width: 28%; }
+      th:nth-child(3) { width: 27%; } th:nth-child(4) { width: 19%; } th:nth-child(5) { width: 13%; }
+      th, td { padding-inline: 10px; }
+      th:first-child, td:first-child { padding-inline-start: 16px; }
+      th:last-child, td:last-child { padding-inline-end: 16px; }
+      .queue-header, .queue-foot { padding-inline: 18px; }
+    }
+    @media (max-width: 690px) {
+      .wrap { width: calc(100% - 30px); }
+      .masthead .wrap { min-height: 68px; gap: 10px; }
+      .brand-mark { width: 38px; height: 38px; flex-basis: 38px; border-radius: 11px; }
+      .brand-mark::before, .brand-mark::after { inset: 9px 16px; }
+      .brand { gap: 9px; }
+      .brand .name { font-size: .95rem; }
+      .brand .department { font-size: .72rem; }
+      .sample-tag { font-size: .69rem; padding: 6px 8px; }
+      main { padding-block: 25px 16px; }
+      .page-top { flex-direction: column; align-items: flex-start; gap: 17px; }
+      h1 { font-size: 1.6rem; }
+      .page-subtitle { font-size: .82rem; }
+      .date-block { width: 100%; padding: 10px 12px; }
+      .overview { margin-block: 23px; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+      .stat { min-height: 86px; padding: 11px 12px; }
+      .stat dd { font-size: 1.65rem; margin-block-start: 6px; }
+      .stat dt { font-size: .8rem; }
+      .stat-total::before { inset-inline-end:10px; inset-block-start: 18px; width: 16px; }
+      .section-label p { font-size: .72rem; }
+      .queue-header { padding: 17px 14px 16px; }
+      .queue-title h2 { font-size: 1.1rem; }
+      .result-count { font-size: .76rem; }
+      .filters { grid-template-columns: minmax(0,1fr) max-content; gap: 12px 8px; margin-block-start:16px; }
+      .search-field { grid-column: 1 / -1; }
+      .field label { font-size: .8rem; }
+      input, select { font-size: .88rem; }
+      .reset { padding-inline: 12px; font-size: .8rem; }
+      .table-region { background: #f5f8f6; padding: 9px; border-block-start: 1px solid var(--line); }
+      table, tbody { display:block; width:100%; }
+      thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path: inset(50%); white-space: nowrap; }
+      tbody { display:grid; gap: 8px; }
+      tbody tr {
+        display: grid; grid-template-columns: minmax(76px,.72fr) minmax(0,1.28fr);
+        gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+      }
+      tbody tr td, tbody tr td:first-child, tbody tr td:last-child { padding: 12px; border:0; text-align:start; min-width: 0; }
+      tbody tr .time-cell { padding-block-start: 15px; grid-column:1; grid-row:1; border-inline-end:1px solid #e7ede9; }
+      tbody tr .time-cell::before { content: "ساعت نوبت"; display:block; color:var(--muted); font-size:.72rem; font-weight:400; margin-block-end:6px; }
+      tbody tr .patient-cell { grid-column:2; grid-row:1; }
+      tbody tr .visit-cell { grid-column:1 / -1; grid-row:2; border-block:1px solid #edf1ee; }
+      .visit { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap: 6px 13px; }
+      .visit-type { font-size:.85rem; }
+      .provider { font-size:.76rem; }
+      tbody tr .status-cell { grid-column:1; grid-row:3; align-self:center; padding: 8px 12px; }
+      tbody tr .action-cell { grid-column:2; grid-row:3; display:flex; justify-content:flex-end; padding: 4px 12px; }
+      .detail-button { padding-inline: 8px; }
+      .queue-foot { padding: 11px 14px; font-size:.73rem; }
+      .dialog-body, .dialog-header { padding: 18px; }
+      .dialog-footer { padding-inline: 18px; }
+      .detail-fields > div { gap: 10px; }
+    }
+    @media (max-width: 345px) {
+      .wrap { width: calc(100% - 20px); }
+      .brand-mark { display: none; }
+      .stats { gap: 7px; }
+      .stat dt { font-size: .75rem; }
+      .reset { padding-inline: 8px; }
+      .detail-name-block { align-items:flex-start; flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div><span class="name">کلینیک سپیدار</span><span class="department">میز پذیرش</span></div>
+      </div>
+      <span class="sample-tag">محیط نمونه · داده‌های ساختگی</span>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <div class="page-top">
+      <div class="page-heading">
+        <h1>نوبت‌های امروز</h1>
+        <p class="page-subtitle">صف مراجعان و وضعیت نوبت‌های ثبت‌شده در روز کاری</p>
+      </div>
+      <div class="date-block">
+        <span class="calendar-mark" aria-hidden="true"></span>
+        <div class="date-copy"><small>تاریخ نمونه</small><time datetime="2026-12-30">چهارشنبه، ۹ دی ۱۴۰۵</time></div>
+      </div>
+    </div>
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="section-label">
+        <h2 id="overview-title">خلاصهٔ روز</h2>
+        <p>همهٔ نوبت‌ها، مستقل از فیلترها</p>
+      </div>
+      <dl class="stats" id="stats">
+        <div class="stat stat-total"><dt>کل نوبت‌ها</dt><dd id="count-all">—</dd></div>
+        <div class="stat status-waiting"><dt>در انتظار</dt><dd id="count-waiting">—</dd></div>
+        <div class="stat status-booked"><dt>رزروشده</dt><dd id="count-booked">—</dd></div>
+        <div class="stat status-visiting"><dt>در حال ویزیت</dt><dd id="count-visiting">—</dd></div>
+        <div class="stat status-done"><dt>تکمیل‌شده</dt><dd id="count-done">—</dd></div>
+        <div class="stat status-cancelled"><dt>لغوشده</dt><dd id="count-cancelled">—</dd></div>
+      </dl>
+    </section>
+    <section class="queue" aria-labelledby="queue-title">
+      <div class="queue-header">
+        <div class="queue-title">
+          <h2 id="queue-title">صف نوبت‌ها</h2>
+          <p class="result-count" id="result-count" role="status" aria-live="polite" aria-atomic="true"></p>
+        </div>
+        <form class="filters" id="filters" role="search" aria-label="جست‌وجو و پالایش نوبت‌ها">
+          <div class="field search-field">
+            <label for="query">جست‌وجوی نوبت</label>
+            <div class="input-wrap"><input id="query" type="search" dir="auto" autocomplete="off" placeholder="نام بیمار یا کد نوبت"></div>
+          </div>
+          <div class="field">
+            <label for="status">وضعیت نوبت</label>
+            <select id="status">
+              <option value="all">همهٔ وضعیت‌ها</option>
+              <option value="waiting">در انتظار</option>
+              <option value="booked">رزروشده</option>
+              <option value="visiting">در حال ویزیت</option>
+              <option value="done">تکمیل‌شده</option>
+              <option value="cancelled">لغوشده</option>
+            </select>
+          </div>
+          <button type="button" class="reset" id="reset">پاک‌کردن فیلترها</button>
+        </form>
+      </div>
+      <div class="table-region" id="table-region">
+        <table aria-label="فهرست نوبت‌ها بر اساس ساعت" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" aria-sort="ascending">ساعت <span class="sort-mark" aria-hidden="true">↓</span></th>
+              <th scope="col" role="columnheader">نام بیمار / کد نوبت</th>
+              <th scope="col" role="columnheader">خدمت / پزشک</th>
+              <th scope="col" role="columnheader">وضعیت</th>
+              <th scope="col" role="columnheader">جزئیات</th>
+            </tr>
+          </thead>
+          <tbody id="rows" role="rowgroup"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">–</div>
+        <h3>نوبتی پیدا نشد</h3>
+        <p>نام بیمار، کد نوبت یا وضعیت انتخاب‌شده را تغییر دهید.</p>
+        <button type="button" class="reset" id="empty-reset">نمایش همهٔ نوبت‌ها</button>
+      </div>
+      <div class="queue-foot">
+        <span>ترتیب نمایش: ساعت نوبت (صعودی)</span>
+        <span id="footer-count"></span>
+      </div>
+    </section>
+    <noscript><p>برای جست‌وجو و مشاهدهٔ نوبت‌های نمونه، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+  </main>
+  <footer class="wrap">این نسخه یک نمونهٔ محلی است؛ نام مراجعان، پزشکان و اطلاعات نوبت‌ها ساختگی‌اند.</footer>
+
+  <dialog id="detail-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div>
+        <h2 id="dialog-title">جزئیات نوبت</h2>
+        <p>اطلاعات ثبت‌شده برای روز نمونه</p>
+      </div>
+      <button type="button" class="close-icon" id="close-icon" aria-label="بستن جزئیات نوبت" autofocus>×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="detail-name-block">
+        <div><small>نام بیمار</small><strong id="detail-name"></strong></div>
+        <span class="chip" id="detail-status"></span>
+      </div>
+      <dl class="detail-fields">
+        <div><dt>کد نوبت</dt><dd><bdi dir="ltr" id="detail-ref"></bdi></dd></div>
+        <div><dt>زمان نوبت</dt><dd><bdi dir="ltr" id="detail-time"></bdi></dd></div>
+        <div><dt>تاریخ</dt><dd>۹ دی ۱۴۰۵</dd></div>
+        <div><dt>نوع خدمت</dt><dd id="detail-service"></dd></div>
+        <div><dt>پزشک</dt><dd id="detail-provider"></dd></div>
+      </dl>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="close-button" id="close-button">بستن</button>
+    </div>
+  </dialog>
+  <script>
+    "use strict";
+    const statuses = {
+      waiting: "در انتظار", booked: "رزروشده", visiting: "در حال ویزیت",
+      done: "تکمیل‌شده", cancelled: "لغوشده"
+    };
+    const fixtures = [
+      { ref:"AP-1401", time:"08:30", name:"نازنین رضایی", service:"ویزیت عمومی", provider:"دکتر نیک‌نژاد", status:"done" },
+      { ref:"AP-1402", time:"09:00", name:"آرمان حقیقی", service:"مشاورهٔ تغذیه", provider:"دکتر کیانی", status:"done" },
+      { ref:"AP-1403", time:"09:20", name:"مریم محمدی‌فر", service:"ویزیت عمومی", provider:"دکتر نیک‌نژاد", status:"done" },
+      { ref:"AP-1404", time:"09:40", name:"سینا احمدپور", service:"ویزیت عمومی", provider:"دکتر رستگار", status:"visiting" },
+      { ref:"AP-1405", time:"10:00", name:"نگار کریمی", service:"مشاورهٔ تغذیه", provider:"دکتر کیانی", status:"waiting" },
+      { ref:"AP-1406", time:"10:10", name:"علی‌رضا صالحی", service:"ویزیت عمومی", provider:"دکتر نیک‌نژاد", status:"waiting" },
+      { ref:"AP-1407", time:"10:30", name:"فاطمه شریفی", service:"ویزیت عمومی", provider:"دکتر رستگار", status:"waiting" },
+      { ref:"AP-1408", time:"11:00", name:"پارسا یوسفی", service:"مشاورهٔ تغذیه", provider:"دکتر کیانی", status:"booked" },
+      { ref:"AP-1409", time:"11:15", name:"مهسا نوربخش", service:"ویزیت عمومی", provider:"دکتر نیک‌نژاد", status:"booked" },
+      { ref:"AP-1410", time:"11:30", name:"محمد امیرحسین هاشمیان", service:"ویزیت عمومی", provider:"دکتر رستگار", status:"cancelled" },
+      { ref:"AP-1411", time:"12:00", name:"رها اسدی", service:"مشاورهٔ تغذیه", provider:"دکتر کیانی", status:"booked" }
+    ].sort((a,b) => a.time.localeCompare(b.time));
+    const $ = id => document.getElementById(id);
+    const faDigits = "۰۱۲۳۴۵۶۷۸۹";
+    const arDigits = "٠١٢٣٤٥٦٧٨٩";
+    const fa = x => String(x).replace(/[0-9]/g, d => faDigits[d]);
+    const normalize = value => String(value).normalize("NFKC").toLowerCase()
+      .replace(/[۰-۹]/g, digit => faDigits.indexOf(digit))
+      .replace(/[٠-٩]/g, digit => arDigits.indexOf(digit))
+      .replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u064b-\u065f]/g,"")
+      .replace(/[\s\u200c\u200d-]+/g,"");
+    const query = $("query"), statusSelect = $("status"), rows = $("rows"), dialog = $("detail-dialog");
+    let lastTrigger = null;
+
+    for (const key of ["all",...Object.keys(statuses)]) {
+      $("count-" + key).textContent = fa(key === "all" ? fixtures.length : fixtures.filter(a => a.status === key).length);
+    }
+
+    function render() {
+      const term = normalize(query.value);
+      const selectedStatus = statusSelect.value;
+      const matches = fixtures.filter(a =>
+        (selectedStatus === "all" || a.status === selectedStatus) &&
+        (!term || normalize(a.name).includes(term) || normalize(a.ref).includes(term))
+      );
+      $("result-count").textContent = fa(matches.length) + " از " + fa(fixtures.length) + " نوبت";
+      $("footer-count").textContent = fa(matches.length) + " نوبت در فهرست";
+      $("table-region").hidden = !matches.length;
+      $("empty").hidden = Boolean(matches.length);
+      rows.replaceChildren();
+      for (const a of matches) {
+        const tr = document.createElement("tr");
+        tr.setAttribute("role","row");
+        // Every interpolated value is an internal, immutable synthetic fixture; the query is never inserted as HTML.
+        tr.innerHTML = '<td class="time-cell" role="cell"><bdi dir="ltr">' + fa(a.time) + '</bdi></td>' +
+          '<td class="patient-cell" role="cell"><div class="person"><span class="patient-name" dir="auto">' + a.name + '</span><bdi class="reference" dir="ltr">' + a.ref + '</bdi></div></td>' +
+          '<td class="visit-cell" role="cell"><div class="visit"><span class="visit-type">' + a.service + '</span><span class="provider">' + a.provider + '</span></div></td>' +
+          '<td class="status-cell" role="cell"><span class="chip status-' + a.status + '">' + statuses[a.status] + '</span></td>' +
+          '<td class="action-cell" role="cell"><button type="button" class="detail-button">جزئیات</button></td>';
+        const trigger = tr.querySelector("button");
+        trigger.setAttribute("aria-label", "مشاهدهٔ جزئیات نوبت " + a.name + " " + a.ref);
+        trigger.addEventListener("click", () => openDetail(a, trigger));
+        rows.append(tr);
+      }
+    }
+
+    function resetFilters(fromEmpty = false) {
+      query.value = "";
+      statusSelect.value = "all";
+      render();
+      if (fromEmpty) query.focus();
+    }
+
+    function openDetail(a, trigger) {
+      lastTrigger = trigger;
+      $("detail-name").textContent = a.name;
+      $("detail-ref").textContent = a.ref;
+      $("detail-time").textContent = fa(a.time);
+      $("detail-service").textContent = a.service;
+      $("detail-provider").textContent = a.provider;
+      $("detail-status").className = "chip status-" + a.status;
+      $("detail-status").textContent = statuses[a.status];
+      dialog.showModal();
+      $("close-icon").focus();
+    }
+    const closeDetail = () => { if (dialog.open) dialog.close(); };
+    $("close-button").addEventListener("click", closeDetail);
+    $("close-icon").addEventListener("click", closeDetail);
+    dialog.addEventListener("close", () => {
+      if (lastTrigger && lastTrigger.isConnected) lastTrigger.focus();
+      lastTrigger = null;
+    });
+    query.addEventListener("input", render);
+    statusSelect.addEventListener("change", render);
+    $("filters").addEventListener("submit", e => { e.preventDefault(); render(); });
+    $("reset").addEventListener("click", () => resetFilters());
+    $("empty-reset").addEventListener("click", () => resetFilters(true));
+    render();
+  </script>
+</body>
+</html>
+

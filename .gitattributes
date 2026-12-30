@@ -1,0 +1,3 @@
+# The installer verifies the exact bytes of bundled skill files.
+# Preserve those bytes on checkout, including on Windows.
+skills/** -text

@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f6">
+  <title>پذیرش نوبت‌های امروز | کلینیک سرو</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f6f5;
+      --surface: #fff;
+      --ink: #172f32;
+      --muted: #647679;
+      --line: #e2e8e7;
+      --teal: #176f65;
+      --teal-dark: #10584f;
+      --focus: #008477;
+      --waiting: #9a5a12;
+      --waiting-bg: #fff3e0;
+      --arrived: #205fa3;
+      --arrived-bg: #eaf3ff;
+      --done: #25724c;
+      --done-bg: #e8f5ed;
+      --cancelled: #6a737c;
+      --cancelled-bg: #edf0f3;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-width: 280px; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.65; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid var(--focus); outline-offset: 3px;
+    }
+    button { -webkit-tap-highlight-color: transparent; }
+    .skip { position: absolute; inset-inline-start: 20px; top: -80px; background: var(--ink); color: white; padding: 10px 18px; border-radius: 8px; z-index: 20; }
+    .skip:focus { top: 10px; }
+    .topbar { background: white; border-bottom: 1px solid var(--line); }
+    .topbar-inner { max-width: 1380px; margin: auto; padding: 17px 38px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-symbol { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--teal); box-shadow: inset 0 0 0 1px #ffffff18; flex: none; }
+    .brand-symbol::before, .brand-symbol::after { content: ""; position: absolute; border-radius: 2px; background: white; }
+    .brand-symbol::before { width: 22px; height: 6px; }
+    .brand-symbol::after { width: 6px; height: 22px; }
+    .brand strong { display: block; font-size: 18px; line-height: 1.4; letter-spacing: -.3px; }
+    .brand span { display: block; font-size: 12px; color: var(--muted); line-height: 1.55; }
+    .demo { display: flex; align-items: center; gap: 7px; color: #536462; white-space: nowrap; font-size: 12px; background: #f5f8f7; border: 1px solid var(--line); padding: 6px 11px; border-radius: 8px; }
+    .demo::before { content: ""; width: 7px; height: 7px; border: 2px solid #718a85; border-radius: 50%; }
+    main { max-width: 1380px; margin: auto; padding: 33px 38px 40px; }
+    .page-intro { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin-bottom: 25px; }
+    h1 { font-size: clamp(24px, 2.9vw, 35px); letter-spacing: -.9px; line-height: 1.35; margin: 0 0 7px; font-weight: 750; }
+    .page-intro p { margin: 0; color: var(--muted); font-size: 14px; }
+    .date-block { display: flex; align-items: center; gap: 11px; padding: 10px 15px; border: 1px solid var(--line); border-radius: 11px; background: white; min-height: 58px; flex: none; }
+    .calendar-icon { display: block; width: 23px; height: 22px; border: 1.7px solid #607472; border-radius: 5px; position: relative; }
+    .calendar-icon::before { content: ""; position: absolute; inset-inline: -1px; top: 5px; height: 1.6px; background: #607472; }
+    .calendar-icon::after { content: ""; position: absolute; top: -5px; inset-inline-start: 5px; height: 6px; width: 2px; background: #607472; box-shadow: -10px 0 #607472; border-radius: 2px; }
+    .date-block small { color: var(--muted); display: block; line-height: 1.4; font-size: 11px; }
+    .date-block time { display: block; font-weight: 650; font-size: 13px; }
+    .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-bottom: 27px; }
+    .stat { border-radius: 13px; border: 1px solid var(--line); background: white; min-height: 112px; padding: 14px 18px 13px; position: relative; overflow: hidden; }
+    .stat > span { display: block; font-size: 13px; color: #526669; font-weight: 600; }
+    .stat strong { font-size: 34px; font-weight: 700; line-height: 1.25; display: block; margin-top: 9px; }
+    .stat::after { content: ""; border-radius: 50%; height: 10px; width: 10px; position: absolute; inset-inline-end: 19px; top: 23px; background: var(--stat-color, #9fb3ae); box-shadow: 0 0 0 6px var(--stat-pale, #ecf2f0); }
+    .stat.total { background: var(--teal-dark); border-color: var(--teal-dark); color: white; }
+    .stat.total > span { color: #e1f4ef; }
+    .stat.total::after { width: 18px; height: 14px; top: 20px; background: repeating-linear-gradient(to top, #c0e8df 0 2px, transparent 2px 6px); border-radius: 0; box-shadow: none; }
+    .stat.waiting { --stat-color: #b77529; --stat-pale: var(--waiting-bg); }
+    .stat.arrived { --stat-color: #357dc6; --stat-pale: var(--arrived-bg); }
+    .stat.done { --stat-color: #41976b; --stat-pale: var(--done-bg); }
+    .stat.cancelled { --stat-color: #848d96; --stat-pale: var(--cancelled-bg); }
+    .queue { border: 1px solid var(--line); border-radius: 15px; background: white; box-shadow: 0 4px 16px #233c3410; overflow: hidden; }
+    .queue-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 22px 24px 12px; }
+    .queue-head h2 { font-size: 20px; margin: 0 0 3px; font-weight: 700; letter-spacing: -.4px; }
+    .queue-head p { margin: 0; font-size: 12px; color: var(--muted); }
+    .queue-hours { display: flex; align-items: center; gap: 7px; white-space: nowrap; color: #536b66; font-size: 12px; padding-top: 8px; }
+    .clock-icon { display: inline-block; border: 1.6px solid currentColor; width: 15px; height: 15px; border-radius: 50%; position: relative; }
+    .clock-icon::before { content: ""; position: absolute; width: 4px; height: 6px; border-bottom: 1.5px solid currentColor; border-left: 1.5px solid currentColor; top: 1.8px; left: 5px; }
+    .filters { display: flex; align-items: flex-end; gap: 12px; padding: 8px 24px 19px; }
+    .field { min-width: 0; }
+    .field.search { flex: 1 1 420px; max-width: 440px; }
+    .field.select { flex: 0 1 205px; }
+    .field > label { display: block; font-size: 12px; font-weight: 650; margin-bottom: 5px; color: #425956; }
+    input, select { width: 100%; color: var(--ink); background: white; border: 1px solid #cbd6d3; border-radius: 8px; min-height: 43px; padding: 8px 12px; }
+    input::placeholder { color: #71817e; font-size: 13px; opacity: 1; }
+    .search-wrap { position: relative; }
+    .search-wrap::before { content: ""; position: absolute; width: 13px; height: 13px; border: 1.7px solid #6b807b; border-radius: 50%; inset-inline-start: 14px; top: 13px; pointer-events: none; }
+    .search-wrap::after { content: ""; position: absolute; width: 7px; height: 1.7px; border-radius: 1px; background: #6b807b; inset-inline-start: 10px; top: 27px; transform: rotate(45deg); pointer-events: none; }
+    .search-wrap input { padding-inline-start: 39px; }
+    input:hover, select:hover { border-color: #8ca7a1; }
+    .reset { border: 1px solid #cbd6d3; background: white; color: #425956; border-radius: 8px; min-height: 43px; padding: 8px 14px; font-size: 13px; font-weight: 600; flex: none; }
+    .reset:hover { background: #f2f7f5; border-color: #98b3aa; }
+    .reset:active { background: #e8f1ee; }
+    .result-bar { display: flex; align-items: center; justify-content: space-between; background: #f9fbfa; border-block: 1px solid var(--line); padding: 9px 24px; color: #576b69; font-size: 12px; min-height: 37px; }
+    .result-bar strong { color: var(--ink); font-weight: 650; }
+    .table-scroll { overflow-x: auto; }
+    table { text-align: right; width: 100%; border-collapse: collapse; }
+    thead { background: #f5f8f7; }
+    th { color: #536864; font-size: 12px; font-weight: 700; padding: 12px 15px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 12px 15px; border-bottom: 1px solid #edf1f0; line-height: 1.4; font-size: 13px; vertical-align: middle; }
+    th:first-child, td:first-child { padding-inline-start: 24px; }
+    th:last-child, td:last-child { padding-inline-end: 24px; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fbfdfc; }
+    .time-cell { font-size: 14px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .patient-cell { white-space: nowrap; }
+    .patient { display: flex; align-items: center; gap: 10px; }
+    .avatar { flex: none; width: 33px; height: 33px; border-radius: 10px; display: grid; place-items: center; font-size: 13px; font-weight: 650; color: #49736b; background: #e9f2ee; }
+    tbody tr:nth-child(3n+2) .avatar { background: #e9edf6; color: #5b6d97; }
+    tbody tr:nth-child(3n+3) .avatar { background: #f2eee7; color: #8a7254; }
+    .patient-name { font-weight: 650; font-size: 14px; }
+    .secondary { display: block; color: var(--muted); font-size: 12px; line-height: 1.7; margin-top: 2px; }
+    .service-cell { white-space: nowrap; }
+    .doctor { font-weight: 600; }
+    .badge { display: inline-flex; gap: 6px; align-items: center; padding: 5px 9px; border-radius: 6px; line-height: 1.3; font-size: 12px; font-weight: 650; color: var(--status-ink); background: var(--status-bg); white-space: nowrap; }
+    .badge::before { content: ""; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
+    [data-status="waiting"] { --status-ink: var(--waiting); --status-bg: var(--waiting-bg); }
+    [data-status="arrived"] { --status-ink: var(--arrived); --status-bg: var(--arrived-bg); }
+    [data-status="done"] { --status-ink: var(--done); --status-bg: var(--done-bg); }
+    [data-status="cancelled"] { --status-ink: var(--cancelled); --status-bg: var(--cancelled-bg); }
+    .ref-cell { color: #526662; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .details-btn { border: 1px solid #c8dcd5; background: white; border-radius: 7px; color: var(--teal-dark); padding: 7px 12px; min-height: 36px; display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; font-size: 12px; font-weight: 700; }
+    .details-btn:hover { background: #edf7f3; border-color: #8db4a8; }
+    .details-btn span { font-size: 17px; line-height: 1; }
+    .empty-state { text-align: center; padding: 44px 20px 50px; }
+    .empty-state h3 { margin: 0 0 6px; font-size: 17px; }
+    .empty-state p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    [hidden] { display: none !important; }
+    .page-foot { display: flex; justify-content: space-between; align-items: start; gap: 20px; padding-top: 18px; font-size: 12px; color: #647674; }
+    dialog { color: var(--ink); background: white; border: 1px solid #cbd8d4; border-radius: 17px; padding: 0; width: min(520px, calc(100% - 32px)); max-height: calc(100% - 32px); box-shadow: 0 24px 90px #193c3b44; overflow-y: auto; }
+    dialog::backdrop { background: #12362f88; }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 24px 16px; border-bottom: 1px solid var(--line); gap: 12px; }
+    .dialog-head h2 { margin: 0; font-size: 21px; }
+    .dialog-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .icon-button { min-width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; color: #48635e; border: 1px solid var(--line); background: #fff; font-size: 24px; line-height: 1; }
+    .icon-button:hover { background: #edf4f1; }
+    .dialog-body { padding: 20px 24px 24px; }
+    .dialog-patient { display: flex; justify-content: space-between; align-items: center; background: #f4f8f6; border-radius: 11px; padding: 15px 16px; gap: 12px; }
+    .dialog-patient .patient { gap: 11px; }
+    .dialog-patient .avatar { width: 42px; height: 42px; font-size: 17px; }
+    .dialog-patient strong { font-size: 17px; }
+    .dialog-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; margin: 23px 0; }
+    .dialog-data dt { color: var(--muted); font-size: 12px; }
+    .dialog-data dd { margin: 3px 0 0; font-weight: 650; font-size: 15px; }
+    .note { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .note h3 { margin: 0 0 3px; font-size: 13px; }
+    .note p { margin: 0; font-size: 13px; color: #516663; }
+    .dialog-foot { padding: 15px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+    .primary { color: white; background: var(--teal); border: 1px solid var(--teal); min-height: 42px; padding: 7px 23px; font-weight: 650; border-radius: 8px; }
+    .primary:hover { background: var(--teal-dark); }
+    @media (max-width: 950px) {
+      .topbar-inner, main { padding-inline: 24px; }
+      .stat { padding-inline: 13px; }
+      .stat::after { inset-inline-end: 13px; }
+      .stat > span { font-size: 12px; }
+      td, th { padding-inline: 10px; }
+      .details-btn { padding-inline: 9px; }
+    }
+    @media (max-width: 720px) {
+      .topbar-inner { padding: 12px 16px; }
+      main { padding: 23px 15px 28px; }
+      .page-intro { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 17px; }
+      .page-intro p { font-size: 13px; }
+      .date-block { padding: 8px 12px; min-height: 50px; }
+      .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 20px; }
+      .stat.total { grid-column: 1/-1; min-height: 72px; display: flex; align-items: center; justify-content: space-between; padding-inline: 16px; }
+      .stat.total strong { margin: 0; padding-inline-end: 36px; }
+      .stat.total::after { top: 28px; }
+      .stat { min-height: 91px; padding: 12px 15px; border-radius: 11px; }
+      .stat::after { top: 20px; }
+      .stat strong { font-size: 29px; margin-top: 6px; }
+      .queue { border-radius: 12px; }
+      .queue-head { padding: 16px 15px 9px; }
+      .queue-head h2 { font-size: 18px; }
+      .queue-hours { font-size: 10px; gap: 4px; padding-top: 4px; }
+      .clock-icon { width: 14px; height: 14px; }
+      .filters { padding: 7px 15px 16px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+      .field.search { grid-column: 1/-1; max-width: none; }
+      .reset, input, select { min-height: 45px; }
+      .result-bar { padding-inline: 15px; font-size: 11px; }
+      .table-scroll { overflow-x: visible; }
+      table { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      tbody { display: block; }
+      tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 11px 9px; padding: 15px; border-bottom: 1px solid var(--line); }
+      tbody tr:last-child { border-bottom: 0; }
+      td { display: block; padding: 0 !important; border: 0; align-self: center; white-space: normal !important; overflow-wrap: anywhere; }
+      .patient-cell { grid-row: 1; grid-column: 1; }
+      .status-cell { grid-row: 1; grid-column: 2; justify-self: end; }
+      .time-cell { grid-row: 2; grid-column: 2; justify-self: end; text-align: left; }
+      .time-cell::before { content: "ساعت نوبت"; display: block; color: var(--muted); font-size: 10px; font-weight: 500; margin-bottom: 2px; }
+      .service-cell { grid-row: 2; grid-column: 1; }
+      .ref-cell { grid-row: 3; grid-column: 1; }
+      .ref-cell::before { content: "کد نوبت: "; color: var(--muted); font-weight: 500; }
+      .actions-cell { grid-row: 3; grid-column: 2; justify-self: end; }
+      .details-btn { min-height: 40px; padding-inline: 12px; }
+      .page-foot { flex-direction: column; gap: 2px; }
+      .dialog-body { padding-inline: 16px; }
+      .dialog-head, .dialog-foot { padding-inline: 16px; }
+    }
+    @media (max-width: 340px) {
+      .topbar-inner { gap: 8px; }
+      .brand-symbol { width: 34px; height: 34px; border-radius: 10px; }
+      .brand strong { font-size: 16px; }
+      .brand span, .demo { font-size: 10px; }
+      .demo { padding: 5px 6px; }
+      .queue-hours { white-space: normal; }
+      .badge { padding-inline: 6px; font-size: 11px; }
+      .avatar { width: 28px; height: 28px; }
+      .patient { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#queue-title">رفتن به صف نوبت‌ها</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-symbol" aria-hidden="true"></div>
+        <div><strong>کلینیک سرو</strong><span>پنل پذیرش</span></div>
+      </div>
+      <div class="demo">داده‌های ساختگی</div>
+    </div>
+  </header>
+  <main>
+    <div class="page-intro">
+      <div>
+        <h1>پذیرش نوبت‌های امروز</h1>
+        <p>صف مراجعه‌کنندگان را مشاهده کنید و وضعیت نوبت‌ها را پیگیری کنید.</p>
+      </div>
+      <div class="date-block"><span class="calendar-icon" aria-hidden="true"></span><div><small>تاریخ امروز</small><time id="today"></time></div></div>
+    </div>
+    <section class="summary" aria-label="خلاصه نوبت‌های امروز">
+      <div class="stat total"><span>کل نوبت‌ها</span><strong id="count-all">۰</strong></div>
+      <div class="stat waiting"><span>در انتظار مراجعه</span><strong id="count-waiting">۰</strong></div>
+      <div class="stat arrived"><span>پذیرش شده</span><strong id="count-arrived">۰</strong></div>
+      <div class="stat done"><span>ویزیت شده</span><strong id="count-done">۰</strong></div>
+      <div class="stat cancelled"><span>لغو شده</span><strong id="count-cancelled">۰</strong></div>
+    </section>
+    <section class="queue" aria-labelledby="queue-title">
+      <div class="queue-head">
+        <div><h2 id="queue-title" tabindex="-1">صف نوبت‌ها</h2><p>به ترتیب ساعت مراجعه</p></div>
+        <div class="queue-hours"><span class="clock-icon" aria-hidden="true"></span><span>شیفت  <bdi>۰۸:۰۰ – ۱۳:۳۰</bdi></span></div>
+      </div>
+      <form class="filters" id="filters" role="search" aria-label="جستجو و فیلتر نوبت‌ها">
+        <div class="field search">
+          <label for="search">جستجوی نوبت</label>
+          <div class="search-wrap"><input type="search" id="search" placeholder="نام مراجعه‌کننده یا کد نوبت" autocomplete="off"></div>
+        </div>
+        <div class="field select">
+          <label for="status">وضعیت نوبت</label>
+          <select id="status">
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="waiting">در انتظار مراجعه</option>
+            <option value="arrived">پذیرش شده</option>
+            <option value="done">ویزیت شده</option>
+            <option value="cancelled">لغو شده</option>
+          </select>
+        </div>
+        <button type="button" class="reset" id="reset">پاک کردن فیلترها</button>
+      </form>
+      <div class="result-bar"><span id="result-count" role="status" aria-live="polite" aria-atomic="true"></span><span>نوبت‌های امروز</span></div>
+      <div class="table-scroll" id="table-wrap">
+        <table role="table" aria-label="فهرست نوبت‌های امروز">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">ساعت</th><th scope="col" role="columnheader">مراجعه‌کننده</th><th scope="col" role="columnheader">پزشک / خدمت</th><th scope="col" role="columnheader">وضعیت</th><th scope="col" role="columnheader">کد نوبت</th><th scope="col" role="columnheader">عملیات</th></tr></thead>
+          <tbody id="appointments" role="rowgroup"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="empty" hidden>
+        <h3>نوبتی پیدا نشد</h3><p>نام، کد نوبت یا وضعیت انتخاب‌شده را تغییر دهید.</p><button class="reset" type="button" id="empty-reset">نمایش همه نوبت‌ها</button>
+      </div>
+    </section>
+    <footer class="page-foot"><span>سامانه پذیرش کلینیک سرو</span><span>نسخه نمایشی · اطلاعات افراد واقعی نیست.</span></footer>
+  </main>
+  <dialog id="appointment-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <div><h2 id="dialog-title">جزئیات نوبت</h2><p>اطلاعات ثبت‌شده در برنامه امروز</p></div>
+      <button class="icon-button" type="button" id="dialog-x" aria-label="بستن جزئیات" autofocus>×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="dialog-patient">
+        <div class="patient"><span class="avatar" id="dialog-avatar" aria-hidden="true"></span><div><strong id="dialog-name"></strong><span class="secondary">کد نوبت <bdi id="dialog-ref" dir="ltr"></bdi></span></div></div>
+        <span class="badge" id="dialog-status"></span>
+      </div>
+      <dl class="dialog-data">
+        <div><dt>ساعت نوبت</dt><dd id="dialog-time"></dd></div>
+        <div><dt>تاریخ مراجعه</dt><dd id="dialog-date"></dd></div>
+        <div><dt>پزشک</dt><dd id="dialog-doctor"></dd></div>
+        <div><dt>نوع خدمت</dt><dd id="dialog-service"></dd></div>
+      </dl>
+      <div class="note"><h3>یادداشت پذیرش</h3><p id="dialog-note"></p></div>
+    </div>
+    <div class="dialog-foot"><button type="button" id="dialog-close" class="primary">بستن</button></div>
+  </dialog>
+  <script>
+    'use strict';
+    const appointments = [
+      {time:'08:15', name:'آوا صادقی', doctor:'دکتر کیانی', service:'پزشکی عمومی', status:'done', ref:'SRV-2101', note:'ویزیت انجام شده و پرونده نوبت بسته شده است.'},
+      {time:'08:45', name:'سامان امیری', doctor:'دکتر نیک‌فر', service:'داخلی', status:'done', ref:'SRV-2102', note:'مراجعه طبق ساعت برنامه‌ریزی‌شده انجام شد.'},
+      {time:'09:15', name:'نرگس یوسفی', doctor:'دکتر کیانی', service:'پزشکی عمومی', status:'arrived', ref:'SRV-2103', note:'اطلاعات پذیرش تکمیل شده؛ مراجعه‌کننده در سالن انتظار است.'},
+      {time:'09:40', name:'پارسا رستمی', doctor:'دکتر فرهمند', service:'چشم‌پزشکی', status:'arrived', ref:'SRV-2104', note:'ورود مراجعه‌کننده ثبت شده است.'},
+      {time:'10:00', name:'مینا نوری', doctor:'دکتر نیک‌فر', service:'داخلی', status:'cancelled', ref:'SRV-2105', note:'نوبت به درخواست مراجعه‌کننده لغو شده است.'},
+      {time:'10:30', name:'آرمان سلیمانی', doctor:'دکتر کیانی', service:'پزشکی عمومی', status:'waiting', ref:'SRV-2106', note:'هنوز ورود مراجعه‌کننده ثبت نشده است.'},
+      {time:'11:15', name:'سارا مهرابی', doctor:'دکتر فرهمند', service:'چشم‌پزشکی', status:'waiting', ref:'SRV-2107', note:'نوبت از قبل ثبت شده است.'},
+      {time:'11:45', name:'کیان احمدی', doctor:'دکتر نیک‌فر', service:'داخلی', status:'waiting', ref:'SRV-2108', note:'ثبت نوبت تکمیل شده؛ در انتظار مراجعه.'},
+      {time:'12:00', name:'هستی کریمی', doctor:'دکتر کیانی', service:'پزشکی عمومی', status:'waiting', ref:'SRV-2109', note:'در انتظار حضور مراجعه‌کننده در کلینیک.'}
+    ];
+    const statusLabels = {waiting:'در انتظار مراجعه', arrived:'پذیرش شده', done:'ویزیت شده', cancelled:'لغو شده'};
+    const faNumbers = '۰۱۲۳۴۵۶۷۸۹';
+    const fa = value => String(value).replace(/[0-9]/g, digit => faNumbers[Number(digit)]);
+    const $ = id => document.getElementById(id);
+    const today = new Date();
+    const todayLabel = new Intl.DateTimeFormat('fa-IR', {calendar:'persian', weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(today);
+    $('today').textContent = todayLabel;
+    $('today').dateTime = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    $('count-all').textContent = fa(appointments.length);
+    for (const key of Object.keys(statusLabels)) $('count-' + key).textContent = fa(appointments.filter(a => a.status === key).length);
+    function normalize(value) {
+      return String(value).normalize('NFKC').toLowerCase()
+        .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F\u0670]/g,'')
+        .replace(/[۰-۹]/g, n => faNumbers.indexOf(n)).replace(/[٠-٩]/g, n => '٠١٢٣٤٥٦٧٨٩'.indexOf(n))
+        .replace(/[\s\u200c\u200d\-‐‑–—]+/g,'');
+    }
+    function initials(name) { return name.split(/\s+/).slice(0,2).map(word => word[0]).join(''); }
+    const dialog = $('appointment-dialog');
+    let activeButton = null;
+    function openDetails(appt, button) {
+      activeButton = button;
+      $('dialog-name').textContent = appt.name;
+      $('dialog-avatar').textContent = initials(appt.name);
+      $('dialog-ref').textContent = appt.ref;
+      $('dialog-status').textContent = statusLabels[appt.status];
+      $('dialog-status').dataset.status = appt.status;
+      $('dialog-time').textContent = fa(appt.time);
+      $('dialog-date').textContent = todayLabel;
+      $('dialog-doctor').textContent = appt.doctor;
+      $('dialog-service').textContent = appt.service;
+      $('dialog-note').textContent = appt.note;
+      dialog.showModal();
+      $('dialog-x').focus();
+    }
+    $('dialog-x').addEventListener('click', () => dialog.close());
+    $('dialog-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { if (activeButton?.isConnected) activeButton.focus(); activeButton = null; });
+    function render() {
+      const search = normalize($('search').value);
+      const key = $('status').value;
+      const filtered = appointments.filter(a => (key === 'all' || a.status === key) && (!search || normalize(a.name).includes(search) || normalize(a.ref).includes(search)));
+      const body = $('appointments');
+      body.replaceChildren();
+      for (const appt of filtered) {
+        const row = document.createElement('tr');
+        row.setAttribute('role','row');
+        // All row strings come only from the fixed synthetic dataset above.
+        row.innerHTML = `<td role="cell" class="time-cell"><bdi dir="ltr">${fa(appt.time)}</bdi></td>
+          <td role="cell" class="patient-cell"><div class="patient"><span class="avatar" aria-hidden="true">${initials(appt.name)}</span><strong class="patient-name">${appt.name}</strong></div></td>
+          <td role="cell" class="service-cell"><span class="doctor">${appt.doctor}</span><span class="secondary">${appt.service}</span></td>
+          <td role="cell" class="status-cell"><span class="badge" data-status="${appt.status}">${statusLabels[appt.status]}</span></td>
+          <td role="cell" class="ref-cell"><bdi dir="ltr">${appt.ref}</bdi></td>
+          <td role="cell" class="actions-cell"><button class="details-btn" type="button" aria-label="جزئیات نوبت ${appt.name}">جزئیات <span aria-hidden="true">←</span></button></td>`;
+        const button = row.querySelector('button');
+        button.addEventListener('click', () => openDetails(appt, button));
+        body.append(row);
+      }
+      $('result-count').textContent = `نمایش ${fa(filtered.length)} از ${fa(appointments.length)} نوبت`;
+      $('empty').hidden = filtered.length !== 0;
+      $('table-wrap').hidden = filtered.length === 0;
+    }
+    function resetFilters() { $('search').value = ''; $('status').value = 'all'; render(); $('search').focus(); }
+    $('search').addEventListener('input', render);
+    $('status').addEventListener('change', render);
+    $('filters').addEventListener('submit', event => { event.preventDefault(); render(); });
+    $('reset').addEventListener('click', resetFilters);
+    $('empty-reset').addEventListener('click', resetFilters);
+    render();
+  </script>
+</body>
+</html>

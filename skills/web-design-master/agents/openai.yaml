@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Design Master"
+  short_description: "Design, build, and verify original web interfaces."
+  default_prompt: "Use $web-design-master to design, implement, and verify the requested interface."
